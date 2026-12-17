@@ -1,0 +1,4 @@
+# Paths of the cohort tables made by scripts/01_build_cohorts.py (edit after data access)
+adni: data/adni.csv
+oasis3: data/oasis3.csv
+out: results

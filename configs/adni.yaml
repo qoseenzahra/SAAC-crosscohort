@@ -1,0 +1,18 @@
+# ADNI column configuration for the ADNIMERGE2-era downloads (LONI IDA, Nov 2026):
+#   UCSFFSX7_*.csv (FreeSurfer 7.x cross-sectional), DXSUM, PTDEMOG (exported from the
+#   ADNIMERGE2 R package), DATADIC_*.csv. Built with scripts/01b_build_adni2.py.
+fs_table: UCSFFSX7
+fs_examdate: EXAMDATE
+fs_qc_col: OVERALLQC
+fs_qc_pass: [pass, partial]          # UCSF overall QC; 'fail' scans are dropped
+fs_etiv: ST10CV                      # intracranial volume (checked in DATADIC at build time)
+field: FIELD_STRENGTH
+dict_code: FLDNAME
+dict_text: TEXT
+dx_col: DIAGNOSIS                    # 1 CN / 2 MCI / 3 dementia
+dx_examdate: EXAMDATE
+dx3_map: {CN: 0, MCI: 1, Dementia: 2}
+max_dx_gap_days: 90                  # if no diagnosis at the same visit code
+sex: PTGENDER                        # 1 male / 2 female
+dob_year: PTDOBYY
+dob: PTDOB

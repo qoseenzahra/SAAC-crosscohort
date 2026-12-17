@@ -1,0 +1,20 @@
+# OASIS-3 column configuration (check names against your downloaded tables)
+fs_subject: Subject
+fs_days: days_to_visit
+fs_etiv: EstimatedTotalIntraCranialVol
+cl_subject: OASISID
+cl_days: days_to_visit
+cdr: CDRTOT
+mmse: MMSE
+dx_text: dx1
+de_subject: OASISID
+age_at_entry: AgeatEntry
+sex: GENDER
+female_value: 2
+max_gap_days: 365
+# diagnosis rule (frozen in protocol/protocol.json): CN = CDR 0 + normal clinical dx;
+# dementia = CDR >= 1, or CDR 0.5 + dementia dx; MCI-equivalent = other CDR 0.5
+dementia_dx_patterns: ["dementia", "dat"]
+normal_dx_patterns: ["cognitively normal", "normal"]
+cn_requires_normal_dx: true
+exclude_dx_patterns: []      # e.g. non-neurodegenerative causes; decision for the supervisor
