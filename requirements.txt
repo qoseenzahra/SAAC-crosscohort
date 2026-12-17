@@ -1,0 +1,9 @@
+numpy>=2.0
+pandas>=2.2
+scikit-learn>=1.5
+xgboost>=2.0
+torch>=2.3          # CPU build is enough
+tabm>=0.0.3
+tabicl>=2.0
+pyyaml>=6.0
+tabulate  # optional: nicer tables in summary.md
