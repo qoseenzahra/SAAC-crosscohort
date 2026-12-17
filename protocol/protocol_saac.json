@@ -1,0 +1,25 @@
+{
+ "method": "SAAC v1.1 (cross-fitted OOD threshold)",
+ "ks": [
+  0,
+  10,
+  25,
+  50,
+  100
+ ],
+ "draws": 10,
+ "neg_margin": 0.02,
+ "alpha": 0.1,
+ "ood_q": 0.99,
+ "weight": "w = kappa_U^2 / (kappa_U^2 + SE(a)^2)",
+ "threshold": "sigmoid((1-w) logit pi_s + w logit pi_hat_t)",
+ "code_sha256": {
+  "scripts/saac_lib.py": "ad6a6b891351f806b5802df944684306a085fda6ffe263bcb6be3c00efaa5a89",
+  "scripts/10_saac.py": "95ecf21426ac367be611c2b5c6c986b9511529f1f4dc873a14fb453e5a3df5d1"
+ },
+ "held_out_not_used": [
+  "Aarhus MCI",
+  "UCSF"
+ ],
+ "protocol_fingerprint": "2a5594630e026ce9ae0f5a2c5ab14be70a3251e1c08b8ba3f22f87f390b36b65"
+}
