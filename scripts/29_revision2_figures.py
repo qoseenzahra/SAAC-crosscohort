@@ -18,8 +18,8 @@ fig, ax = plt.subplots(1, 4, figsize=(6.6, 4.0), sharey=True, gridspec_kw={"wspa
 order = list(sizes.index)[::-1]; ypos = {u: i for i, u in enumerate(order)}
 for j, task in enumerate(("cn_vs_mci", "cn_vs_ci")):
     g = U[U.task == task].set_index("unit")
-    for col, (v, lo, hi, scale, xl) in enumerate((("harm_diff", "harm_lo", "harm_hi", 100, "Harm-rate difference (points)"),
-                                                  ("bacc_diff", "bacc_lo", "bacc_hi", 1, r"$\Delta$BAcc difference"))):
+    for col, (v, lo, hi, scale, xl) in enumerate((("harm_diff", "harm_lo", "harm_hi", 100, r"$\Delta$ harm rate (points)"),
+                                                  ("bacc_diff", "bacc_lo", "bacc_hi", 1, r"$\Delta$BAcc"))):
         a = ax[2 * j + col]
         for u, r in g.iterrows():
             y = ypos[u]; good = r[hi] < 0 if col == 0 else r[lo] > 0; bad = r[lo] > 0 if col == 0 else r[hi] < 0
@@ -31,8 +31,7 @@ for j, task in enumerate(("cn_vs_mci", "cn_vs_ci")):
         a.set_xlabel(xl); a.grid(axis="x", alpha=0.25, lw=0.4); a.spines[["top", "right"]].set_visible(False)
         a.set_title(("CN vs MCI" if task == "cn_vs_mci" else "CN vs CI") + (": harm" if col == 0 else r": $\Delta$BAcc"), fontsize=7.5)
 ax[0].set_yticks(range(len(order))); ax[0].set_yticklabels([f"{code[u]} (n={sizes[u]})" for u in order], fontsize=6.5)
-fig.text(0.5, -0.01, "SAAC minus full intercept recalibration per centre (k = 10; LR, RF, XGBoost; ADNI and OASIS-1 sources). "
-         "Blue: favours SAAC; red: favours full recalibration (95% CI excludes 0); dashed: mean over centres.", ha="center", fontsize=6.5)
+# explanatory text is in the figure caption (main text), not inside the figure
 fig.savefig(f"{O}/fig_centre_forest.pdf", bbox_inches="tight"); fig.savefig(f"{O}/fig_centre_forest.png", dpi=200, bbox_inches="tight")
 pd.Series(code).to_csv(f"{O}/centre_code_map_PRIVATE.csv")   # mapping kept locally, not published
 
