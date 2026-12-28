@@ -13,6 +13,7 @@ Code for: Q. Zahra, C. Zhang and Y. Wu, "Shift-Aware Adaptive Calibration for Cr
 - `scripts/28_revision2.py` — identical threshold rules, harm thresholds, pool-only kappa_U, center-clustered bootstrap.
 - `scripts/27_*.py`, `29_*.py`, `31_revision2_tables.py`, `32_fig_flow.py`, `34_fig1_pipeline_visual.py` — figures and tables.
 - `scripts/40_nacc_by_source.py` — NACC harm and balanced-accuracy changes reported separately for ADNI-trained and OASIS-1-trained models (reads `results/revision/R1_records.csv`).
+- `scripts/42_random_sampling.py` — reference sets drawn completely at random (prevalence unknown) against the locked class-proportional draws, fixed weights 0.25/0.5/0.75, and repeated pool-test splits. Writes group-level results only, to `results/revision4/`.
 - `protocol/` — frozen protocols written before any external result, and `SHA256SUMS` of the frozen code. `protocol_saac.json` records the SHA-256 of `saac_lib.py` and `10_saac.py`; check with `sha256sum -c protocol/SHA256SUMS`.
 
 ## Environment
@@ -32,7 +33,7 @@ Run everything from the repository root. `configs/paths.yaml` sets the ADNI tabl
    They contain the SHA-256 of the original cohort tables, so a run stops if a rebuilt `data/adni.csv` or `data/oasis1.csv` is not byte-identical. To run on newly downloaded data, freeze a new protocol instead: `00_freeze_source.py`, then `06_run_main.py data/oasis1.csv`.
 3. **Development cohorts**: `06_run_main.py data/oasis1.csv`, `09_external_mind.py`, `10_saac.py`, `11_feature_transfer.py` (its output is read by the scripts below), `18_prof_experiments.py`.
 4. **Held-out cohorts**: `16_validate_aarhus.py`, `24_nacc_heldout.py`.
-5. **Post hoc analyses**: `22_make_uds_min.py` (writes the reduced UDS table read by 25a); `25a_build_nacc_window.py 90`, `180` and `365`; `25b_revision.py R1 R2 R3 R4 R6`; `25c_tabicl_nacc.py nacc` (after 25b, because Table II excludes TabICL on NACC); `25d_tabicl_summary.py`; `28_revision2.py`; `40_nacc_by_source.py`.
+5. **Post hoc analyses**: `22_make_uds_min.py` (writes the reduced UDS table read by 25a); `25a_build_nacc_window.py 90`, `180` and `365`; `25b_revision.py R1 R2 R3 R4 R6`; `25c_tabicl_nacc.py nacc` (after 25b, because Table II excludes TabICL on NACC); `25d_tabicl_summary.py`; `28_revision2.py`; `40_nacc_by_source.py`; `42_random_sampling.py`.
 6. **Tables and figures**: `26_revision_tables.py`, `31_revision2_tables.py`, then the figure scripts: `41_fig1_mechanism.py` (Fig. 1), `29` (Figs. 2 and 4), `27` (Fig. 3) and `32` (Fig. S1).
 
 ## Where the main results come from
@@ -46,7 +47,7 @@ Run everything from the repository root. `configs/paths.yaml` sets the ADNI tabl
 
 ## Notes on the protocol
 - `protocol_saac.json` was written before the held-out analyses and names Aarhus and UCSF as held out. UCSF was later excluded because its folder codes are not diagnoses, and NACC took its place; the SAAC code did not change.
-- Reference sets are drawn with the class proportions of the adaptation pool (`draw_k` in `braintab_xc/evaluate.py`), not by unconstrained random sampling.
+- Reference sets are drawn with the class proportions of the adaptation pool (`draw_k` in `braintab_xc/evaluate.py`), not by unconstrained random sampling. `42_random_sampling.py` tests what changes with random sampling.
 - `protocol_source.json` allowed a NACC scan-to-visit gap of up to 365 days. The later NACC rules (header of `23_build_nacc.py`) narrowed it to 180 days. The 90- and 365-day windows are run as sensitivity analyses (`25b_revision.py R4`).
 - `NACC_PREREGISTRATION.txt`, named in the script headers, is not in this repository yet; its rules are summarized in the header of `23_build_nacc.py`.
 
