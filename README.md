@@ -13,7 +13,7 @@ Code for: Q. Zahra, C. Zhang and Y. Wu, "Shift-Aware Adaptive Calibration for Cr
 - `scripts/28_revision2.py` — identical threshold rules, harm thresholds, pool-only kappa_U, center-clustered bootstrap.
 - `scripts/27_*.py`, `29_*.py`, `31_revision2_tables.py`, `32_fig_flow.py`, `34_fig1_pipeline_visual.py` — figures and tables.
 - `scripts/40_nacc_by_source.py` — NACC harm and balanced-accuracy changes reported separately for ADNI-trained and OASIS-1-trained models (reads `results/revision/R1_records.csv`).
-- `scripts/42_random_sampling.py` — reference sets drawn completely at random (prevalence unknown) against the locked class-proportional draws, fixed weights 0.25/0.5/0.75, and repeated pool-test splits. Writes group-level results only, to `results/revision4/`.
+- `scripts/42_random_sampling.py` — reference sets drawn completely at random (prevalence unknown) against the locked class-proportional draws, fixed weights 0.25/0.5/0.75, and repeated pool-test splits. Reads only the cached frozen scores and labels; writes group-level results to `results/revision4/`.
 - `protocol/` — frozen protocols written before any external result, and `SHA256SUMS` of the frozen code. `protocol_saac.json` records the SHA-256 of `saac_lib.py` and `10_saac.py`; check with `sha256sum -c protocol/SHA256SUMS`.
 
 ## Environment
@@ -44,6 +44,7 @@ Run everything from the repository root. `configs/paths.yaml` sets the ADNI tabl
 | Pool-only (non-transductive) shift | `28_revision2.py`, method `SAAC (pool shift)` |
 | NACC centers and vendors | `25b_revision.py R2`, `28_revision2.py` |
 | Controlled shift | `18_prof_experiments.py` |
+| Random reference sampling, repeated splits | `42_random_sampling.py` |
 
 ## Notes on the protocol
 - `protocol_saac.json` was written before the held-out analyses and names Aarhus and UCSF as held out. UCSF was later excluded because its folder codes are not diagnoses, and NACC took its place; the SAAC code did not change.

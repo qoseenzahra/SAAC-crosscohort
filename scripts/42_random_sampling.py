@@ -14,26 +14,61 @@ the mean changes in balanced accuracy and Brier score are reported next to it, a
 A random draw with one class only cannot be used for recalibration: every method then keeps the frozen model, and these
 draws are counted. Nothing is refitted or retuned: the frozen predictions and the locked SAAC code are only read. The
 script first repeats the locked draws and stops if they do not reproduce results/revision/R1_records.csv.
-Only group-level results are written (no participant rows).
+Only the cached frozen scores and labels are read (results/prof/cache, results/nacc/cache; no identifiers or features),
+and only group-level results are written.
 
-Run 25b_revision.py R1 first.   python scripts/42_random_sampling.py [draws] [splits]"""
-import importlib.util, os, sys
+Run 18_prof_experiments.py, 24_nacc_heldout.py and 25b_revision.py R1 first.   python scripts/42_random_sampling.py [draws] [splits]"""
+import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "scripts")); os.chdir(ROOT)
-DRAWS = int(sys.argv[1]) if len(sys.argv) > 1 else 200
-SPLITS = int(sys.argv[2]) if len(sys.argv) > 2 else 50
-sys.argv = [sys.argv[0], "NONE"]
-spec = importlib.util.spec_from_file_location("rev", "scripts/25b_revision.py"); rv = importlib.util.module_from_spec(spec); spec.loader.exec_module(rv)
 import numpy as np, pandas as pd
 from braintab_xc.evaluate import target_split, draw_k
 from saac_lib import SAAC, sig, label_free_shift, fit_platt, LAM_CLIP
 
+DRAWS = int(sys.argv[1]) if len(sys.argv) > 1 else 200
+SPLITS = int(sys.argv[2]) if len(sys.argv) > 2 else 50
 OUT = "results/revision4"; os.makedirs(OUT, exist_ok=True)
 NEG, B, EPS = 0.02, 1000, 1e-12
 JOBS = [("cn_vs_mci", "ADNI", "Aarhus"), ("cn_vs_mci", "OASIS1", "Aarhus"), ("cn_vs_mci", "ADNI", "NACC"),
         ("cn_vs_mci", "OASIS1", "NACC"), ("cn_vs_ci", "ADNI", "NACC"), ("cn_vs_ci", "OASIS1", "NACC")]
 R1NAME = {"SAAC": "SAAC", "full (w=1)": "full (w=1)", "fixed w=0.5": "fixed w=0.5", "ridge Platt": "Platt (ridge)",
           "Bayes Platt": "Bayes Platt (Laplace)"}
+
+
+# LR, RF, XGBoost (and TabICL on Aarhus), as in Table II; TabM is excluded from all strategy summaries
+MODELS = {"Aarhus": ["LR", "RF", "XGBoost", "TabICL-v1"], "NACC": ["LR", "RF", "XGBoost"]}
+
+
+def load(task, s, t):
+    """Labels, frozen scores (target, source out-of-fold) per model and source prevalence, from the locked caches."""
+    lam, y, ys = {}, None, None
+    for m in MODELS[t]:
+        z = np.load(f"results/{'nacc' if t == 'NACC' else 'prof'}/cache/{task}_{s}_{t}_{m}.npz")
+        if y is not None and not (np.array_equal(y, z["yT"]) and np.array_equal(ys, z["ys"])):
+            sys.exit(f"cached labels differ between models: {task} {s} {t} {m}")
+        y, ys = z["yT"], z["ys"]; lam[m] = (z["lam"], z["lam_s"])
+    return pd.DataFrame({"dx": y.astype(int)}), lam, float(ys.mean())
+
+
+# ---- Bayesian Platt recalibration: the two functions of 25b_revision.py, unchanged
+def bayes_platt(lam, y, prior_mu=(0.0, 1.0), prior_sd=(1.0, 0.5)):
+    """Bayesian logistic recalibration (intercept, slope) with Gaussian priors; MAP + Laplace,
+    posterior predictive by the probit approximation (MacKay)."""
+    lam = np.clip(lam, -LAM_CLIP, LAM_CLIP); X = np.column_stack([np.ones_like(lam), lam])
+    mu0, P0 = np.array(prior_mu), np.diag(1 / np.square(prior_sd)); b = mu0.copy()
+    for _ in range(200):
+        q = sig(X @ b); g = X.T @ (y - q) - P0 @ (b - mu0); H = (X * (q * (1 - q))[:, None]).T @ X + P0
+        st = np.clip(np.linalg.solve(H, g), -1, 1); b = b + st
+        if np.abs(st).max() < 1e-8:
+            break
+    q = sig(X @ b); H = (X * (q * (1 - q))[:, None]).T @ X + P0
+    return b, np.linalg.inv(H)
+
+
+def bayes_platt_predict(b, Sig, lam):
+    lam = np.clip(lam, -LAM_CLIP, LAM_CLIP); X = np.column_stack([np.ones_like(lam), lam])
+    mu = X @ b; v = np.einsum("ij,jk,ik->i", X, Sig, X)
+    return mu / np.sqrt(1 + np.pi * v / 8)
 
 
 def draw_random(pool, k, draw):
@@ -49,8 +84,8 @@ def updates(lam_R, y_R, lam_te, pi_s, kap, kap_pool):
     for w in (0.25, 0.5, 0.75, 1.0):
         st["full (w=1)" if w == 1 else f"fixed w={w:g}"] = (sa.lam(lam_te, w), sa.tau(w))
     a, b = fit_platt(lam_R, y_R); st["ridge Platt"] = (a + b * c, sa.pi_t_)
-    bm, Sg = rv.bayes_platt(lam_R, y_R)
-    st["Bayes Platt"] = (rv.bayes_platt_predict(bm, Sg, lam_te), (y_R.sum() + 1) / (len(y_R) + 2))
+    bm, Sg = bayes_platt(lam_R, y_R)
+    st["Bayes Platt"] = (bayes_platt_predict(bm, Sg, lam_te), (y_R.sum() + 1) / (len(y_R) + 2))
     return st
 
 
@@ -118,9 +153,7 @@ def check_locked(L):
 def main():
     A, C, L = [], [], []
     for task, s, t in JOBS:
-        T = rv.td(rv.raw[t], task); lam, pi_s = rv.frozen(task, s, t, T)
-        if t == "NACC":
-            lam = {m: lam[m] for m in rv.MODELS}               # as in the NACC columns of Table II
+        T, lam, pi_s = load(task, s, t)
         tag = lambda d, smp: d.assign(task=task, source=s, target=t, sampling=smp)
         L.append(tag(run(T, lam, pi_s, "stratified", 10), "locked"))
         for smp in ("stratified", "random"):
