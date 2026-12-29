@@ -34,7 +34,7 @@ Run everything from the repository root. `configs/paths.yaml` sets the ADNI tabl
 3. **Development cohorts**: `06_run_main.py data/oasis1.csv`, `09_external_mind.py`, `10_saac.py`, `11_feature_transfer.py` (its output is read by the scripts below), `18_prof_experiments.py`.
 4. **Held-out cohorts**: `16_validate_aarhus.py`, `24_nacc_heldout.py`.
 5. **Post hoc analyses**: `22_make_uds_min.py` (writes the reduced UDS table read by 25a); `25a_build_nacc_window.py 90`, `180` and `365`; `25b_revision.py R1 R2 R3 R4 R6`; `25c_tabicl_nacc.py nacc` (after 25b, because Table II excludes TabICL on NACC); `25d_tabicl_summary.py`; `28_revision2.py`; `40_nacc_by_source.py`; `42_random_sampling.py`.
-6. **Tables and figures**: `26_revision_tables.py`, `31_revision2_tables.py`, then the figure scripts: `41_fig1_mechanism.py` (Fig. 1), `29` (Figs. 2 and 4), `27` (Fig. 3) and `32` (Fig. S1).
+6. **Tables and figures**: `26_revision_tables.py`, `31_revision2_tables.py`, then the figure scripts: `43_fig1_saac.py` (Fig. 1; needs Chrome and KaTeX, see the script), `29` (Figs. 2 and 4), `27` (Fig. 3) and `32` (Fig. S1).
 
 ## Where the main results come from
 | Paper | Script |
