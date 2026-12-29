@@ -1,6 +1,6 @@
 """Fig. 1: the frozen source model, the SAAC adaptation weight and the joint update, drawn at printed size (7.16 in).
 
-Schematic: the weight curves are Eq. (4), w = kappa_U^2 / (kappa_U^2 + SE^2), for three example SE values; all other curves are
+Schematic: the map of the weight is Eq. (4), w = kappa_U^2 / (kappa_U^2 + SE^2), computed exactly; all curves are
 illustrations and no study result is plotted. The colours of the brain map only separate Desikan-Killiany regions.
 Brain images: MiND raw T1 (OpenNeuro ds007857, CC0), three sagittal slices of one participant. Region outlines: ggseg (MIT).
 Typeface: Roboto Serif (OFL). The style follows the PaperDraw guide (github.com/xzx34/PaperDraw).
@@ -91,79 +91,97 @@ def render(fig, out):
     print("wrote", out)
 
 
-N,N2,P,P2,P3,G,INK='#7E1F2B','#A8505A','#D3A3A6','#EBD3D2','#FAF3F1','#6B6460','#26201E'
-S1,S2,S3='#8A827C','#C9C2BB','#EDE9E4'
-W,H=716,344
+N,N2,P,P2,P3,G,INK='#16324F','#2F5D8A','#8FB0CC','#C9DAE8','#EDF3F8','#6A6F75','#1D232A'
+W,H=716,342
 f=Fig(W,H,INK)
-def panel(x,y,w,h,t,c=INK): 
-    f.rect(x,y,w,h,'none','#9A928B',.9,7,'4 2.6')
-    if t: f.T(x+w/2,y+13,t,8.8,c,cls='b i')
+def panel(x,w,t,c=N):
+    f.rect(x,3,w,H-6,'none','#8C949C',.9,7,'4 2.6'); f.T(x+w/2,17,t,9,c,cls='b i')
+panel(3,170,'Frozen Source Model'); panel(180,360,'SAAC: How Far Should the Model Move?'); panel(547,166,'One Joint Update')
+# --- left
+for k,(dx,i) in enumerate(((0,'a'),(8,'b'),(16,'c'))): h=f.image(F+f'mind_sagittal_{i}.png',13+dx,33+dx*.75,62)
+f.T(53,107,'T1-weighted MRI',7.2,INK); f.T(53,118,'MiND data set',7,G,cls='i')
+pal=dict(frontal=[P,'#7DA2C2','#A3BFD6'],temporal=[N,'#21456B','#2A527C'],parietal=[P2,'#B9CFE1','#D7E4EF'],occipital=[N2,'#3C6C9A'],cingulate=['#6C93B6','#5C86AC'],insula=[N2])
+f.arrow([(95,62),(107,62)],N)
+g,h1=cortex(112,29,52,'lateral',pal); f.raw(g); g,h2=cortex(112,31+h1,52,'medial',pal); f.raw(g)
+f.T(139,107,'150 brain',7.2); f.T(138,118,'measures',7.2)
+f.arrow([(88,126),(88,139)],N)
+f.rect(12,141,152,62,P3,P,.9,4); f.T(88,152,'Classifier, trained once',7.6,N,cls='b')
+xs=[(12,'LR'),(12,'RF')]
+for x,w,s in((17,24,'LR'),(44,24,'RF'),(71,50,'XGBoost'),(124,36,'TabM')): f.rect(x,163,w,14,'#fff',P,.7,3); f.T(x+w/2,170,s,7)
+f.rect(60,182,56,14,'#fff',P,.7,3); f.T(88,189,'TabICL',7)
+f.arrow([(88,203),(88,216)],N)
+f.T(88,225,'score $\\lambda_i=\\mathrm{logit}\\,\\hat p_i$, threshold $\\pi_s$',7.1)
+f.line([(12,238),(164,238)],P2,.8)
+f.T(88,249,'New target cohort',7.6,N,cls='b')
+f.rect(12,259,152,20,P3,N,.9,3); f.raw(f'<path d="M15,259 H88 V279 H15 a3,3 0 0 1 -3,-3 V262 a3,3 0 0 1 3,-3" fill="{P2}" stroke="{N}" stroke-width=".9"/>')
+f.T(50,269,'pool',7.2); f.T(126,269,'test half',7.2)
+for i in range(10): f.circ(17+i*7.4,292,2.5,N,N,.8)
+f.T(95,292,'$k$ = 10 or 25',7.2,a='l'); f.T(88,309,'labeled patients from the pool;',7,G,cls='i'); f.T(88,321,'all other scores are unlabeled',7,G,cls='i')
+# --- center top-left: shift
 def gauss(x,m,s): return math.exp(-.5*((x-m)/s)**2)
-def cur(m,s,h,a,b,y): return [(a+(b-a)*i/80,y-h*gauss(a+(b-a)*i/80,m,s)) for i in range(81)]
-pal=dict(frontal=[S2,'#B5ADA6','#D8D2CC'],temporal=[N,N2,'#913541'],parietal=[S3,'#DDD7D1','#CFC8C1'],occipital=[S1,'#9C948D'],cingulate=['#A39B94','#B9B1AA'],insula=[N2])
-# top strip
-panel(3,3,710,90,'')
-f.T(14,15,'Frozen Source Model',8.8,INK,a='l',cls='b i')
-for k,i in enumerate(('a','b','c')): f.image(F+f'mind_sagittal_{i}.png',12+k*12,28+k*2.6,50)
-f.T(126,40,'T1-weighted',7.2); f.T(126,51,'brain MRI',7.2); f.T(125,64,'MiND data',7,G,cls='i')
-f.arrow([(160,52),(175,52)],INK)
-g,h1=cortex(181,30,58,'lateral',pal); f.raw(g); g,h2=cortex(243,31,58,'medial',pal); f.raw(g)
-f.T(241,82,'150 FreeSurfer measures',7.2)
-f.arrow([(306,52),(321,52)],INK)
-c=cur(361,13,34,326,396,68); f.line([(326,68)]+c+[(396,68)],'none',0,fill=S3); f.line(c,S1,1); f.line([(326,68),(396,68)],INK,.8); f.line([(378,68),(378,54)],N,1); f.circ(378,53,2.6,N)
-f.T(361,82,'normative W-scores',7.2); f.T(361,22,'source data only',7,G,cls='i')
-f.arrow([(401,52),(416,52)],INK)
-f.rect(420,12,142,71,P3,P,.9,4); f.T(491,23,'Classifier, trained once',7.4,N,cls='b')
-for x,y,w,s in((426,33,28,'LR'),(458,33,28,'RF'),(490,33,65,'XGBoost'),(441,55,46,'TabM'),(491,55,50,'TabICL')): f.rect(x,y,w,16,'#fff',P,.7,3); f.T(x+w/2,y+8,s,7)
-f.arrow([(563,48),(578,48)],INK)
-f.T(643,24,'frozen score',7,G,cls='i'); f.T(643,38,'$\\lambda_i=\\mathrm{logit}\\,\\hat p_i$',8.2); f.T(643,58,'frozen threshold',7,G,cls='i'); f.T(643,72,'$\\tau_s=\\pi_s$',8.2)
-# middle
-Y=99; hh=154
-panel(3,Y,184,hh,'Distribution Shift'); panel(529,Y,184,hh,'Estimation Uncertainty')
-f.rect(209,Y,298,hh,P3,N,1.3,7); f.T(358,Y+13,'SAAC: Adaptation Weight',8.8,N,cls='b i')
-f.T(95,Y+26,'all target scores, no labels',7,G,cls='i')
-a,b,y=14,176,Y+97; c1,c2=cur(62,17,48,a,b,y),cur(124,20,41,a,b,y)
-f.line([(a,y)]+c1+[(b,y)],'none',0,fill=S2,op=.75); f.line([(a,y)]+c2+[(b,y)],'none',0,fill=N2,op=.45); f.line(c1,S1,1.1); f.line(c2,N,1.4); f.line([(a,y),(b,y)],INK,.8)
-f.T(30,y-37,'source',7,G); f.T(160,y-36,'target',7,N,cls='sb')
-for m in(62,124): f.line([(m,y),(m,y+13)],INK,.7,'2 1.6')
-f.line([(66,y+10),(120,y+10)],N,1.1); f.head((70,y+10),(121,y+10),N,.8,4.4); f.head((110,y+10),(65,y+10),N,.8,4.4)
-f.T(95,y+25,'$\\kappa_U=\\overline{\\lambda}_{\\rm target}-\\overline{\\lambda}_{\\rm source}$',8); f.T(95,y+43,'Is there a reason to adapt?',7.2,N,cls='i')
-f.T(621,Y+26,'10 or 25 labeled patients',7,G,cls='i')
-a,b,m=540,702,621; c1,c2=cur(m,29,27,a,b,y),cur(m,13,50,a,b,y)
-f.line([(a,y)]+c1+[(b,y)],'none',0,fill=S2,op=.75); f.line([(a,y)]+c2+[(b,y)],'none',0,fill=N2,op=.45); f.line(c1,S1,1.1,'3.5 2'); f.line(c2,N,1.4); f.line([(a,y),(b,y)],INK,.8)
-f.T(562,y-27,'$k$ = 10',7.2,G); f.T(655,y-43,'$k$ = 25',7.2,N)
-f.line([(m,y),(m,y+4)],INK,.8)
-f.T(m,y+11,'$\\hat a$',8); f.T(m,y+26,'intercept $\\hat a$, error $\\widehat{\\mathrm{SE}}$',7.4); f.T(m,y+43,'Can the update be trusted?',7.2,N,cls='i')
-f.arrow([(188,Y+77),(208,Y+77)],N,1.8); f.arrow([(528,Y+77),(508,Y+77)],N,1.8)
-# weight curves
-x0,x1,yb,yt=247,392,Y+124,Y+34
-def Xk(k): return x0+(x1-x0)*k/4
-def Yw(w): return yb-(yb-yt)*w
-C={se:[(Xk(4*i/100),Yw((4*i/100)**2/((4*i/100)**2+se*se))) for i in range(101)] for se in(.5,1,2)}
-f.line(C[.5]+C[2][::-1],'none',0,fill=P2,op=.75)
-for v in(.5,1): f.line([(x0,Yw(v)),(x1,Yw(v))],S2,.6,'2 2')
-f.line(C[.5],N,1.8); f.line(C[1],N2,1.6,'5 2.4'); f.line(C[2],S1,1.6,'1.6 1.8')
-f.line([(x0,yt-3),(x0,yb),(x1,yb)],INK,.9)
-for v in(0,1,2,3,4): f.line([(Xk(v),yb),(Xk(v),yb+3)],INK,.8); f.T(Xk(v),yb+9,str(v),7)
-for v in(0,.5,1): f.line([(x0,Yw(v)),(x0-3,Yw(v))],INK,.8); f.T(x0-5,Yw(v),str(v),7,a='r')
-f.T(320,yb+21,'shift $|\\kappa_U|$ (logits)',7.4); f.T(222,(yb+yt)/2+4,'weight $w$',7.4,st='ROT')
-f.T(396,Yw(1.04),'$\\widehat{\\mathrm{SE}}$ = 0.5',7.2,N,a='l'); f.T(396,Yw(.91),'1',7.2,N2,a='l'); f.T(396,Yw(.78),'2',7.2,G,a='l')
-f.T(453,Y+83,'$w=\\dfrac{\\kappa_U^2}{\\kappa_U^2+\\widehat{\\mathrm{SE}}^2}$',8.4)
-f.T(450,Y+115,'more shift: larger $w$',7,G,cls='i'); f.T(450,Y+127,'more error: smaller $w$',7,G,cls='i')
-f.arrow([(358,Y+hh+1),(358,Y+hh+14)],N,1.8)
-# bottom
-Z=269; panel(3,Z,710,72,'')
-f.T(14,Z+12,'One Joint Update',8.8,INK,a='l',cls='b i'); f.T(14,Z+27,'the same $w$ moves',7,G,a='l',cls='i'); f.T(14,Z+38,'both quantities; the',7,G,a='l',cls='i'); f.T(14,Z+49,'model stays frozen',7,G,a='l',cls='i')
+f.T(272,37,'Distribution shift',8.2,N,cls='b'); f.T(272,49,'no labels needed',7,G,cls='i')
+X0,X1,YB=192,352,110
+def cur(m,s,h,x0=X0,x1=X1,y=YB): return [(x0+(x1-x0)*i/80, y-h*gauss(x0+(x1-x0)*i/80,m,s)) for i in range(81)]
+c1,c2=cur(243,17,42),cur(302,20,36)
+f.line([(X0,YB)]+c1+[(X1,YB)],'none',0,fill=P2,op=.9); f.line([(X0,YB)]+c2+[(X1,YB)],'none',0,fill=N2,op=.35)
+f.line(c1,N2,1.1); f.line(c2,N,1.4); f.line([(X0,YB),(X1,YB)],INK,.8)
+f.T(207,84,'source',7,N2); f.T(337,80,'target',7,N,cls='sb')
+for m in(243,302): f.line([(m,YB),(m,123)],N,.7,'2 1.6')
+f.line([(246,120),(299,120)],N,1.1); f.head((250,120),(299.5,120),N,.8,4.4); f.head((290,120),(245.5,120),N,.8,4.4)
+f.T(272,133,'$\\kappa_U=\\overline{\\lambda}_{\\rm target}-\\overline{\\lambda}_{\\rm source}$',8)
+f.line([(192,148),(352,148)],P2,.8)
+# center bottom-left: uncertainty
+f.T(272,161,'Estimation uncertainty',8.2,N,cls='b'); f.T(272,173,'from the few labels',7,G,cls='i')
+YB=238
+w1,w2=cur(272,27,30,y=YB),cur(272,12,54,y=YB)
+f.line([(X0,YB)]+w1+[(X1,YB)],'none',0,fill=P2,op=.9); f.line([(X0,YB)]+w2+[(X1,YB)],'none',0,fill=N2,op=.35)
+f.line(w1,N2,1.1,'3.5 2'); f.line(w2,N,1.4); f.line([(X0,YB),(X1,YB)],INK,.8)
+f.T(216,216,'$k$ = 10',7.2,N2); f.T(314,190,'$k$ = 25',7.2,N)
+f.line([(272,YB),(272,246)],N,.8); f.T(266,252,'$\\hat a$',8)
+f.line([(272,243),(299,243)],N2,1.2); f.line([(299,240),(299,246)],N2,1); f.T(312,246,'$\\widehat{\\mathrm{SE}}$',7.2)
+f.T(272,268,'intercept $\\hat a$ with error $\\widehat{\\mathrm{SE}}$',7.4)
+# center right: heat map of w (exact Eq. 4)
+MX,MY,MW,MH=405,73,124,146; n=32
+def mix(t):
+    a,b=(247,250,252),(22,50,79); m=(143,176,204); u,v,q=(a,m,t*2) if t<.5 else (m,b,t*2-1); return '#%02x%02x%02x'%tuple(round(u[i]+(v[i]-u[i])*q) for i in range(3))
+im=Image.new('RGB',(300,300))
+for i in range(300):
+    for j in range(300):
+        k=3*(i+.5)/300; se=2*(299.5-j)/300; w=k*k/(k*k+se*se); c=mix(w); im.putpixel((i,j),tuple(int(c[q:q+2],16) for q in(1,3,5)))
+bio=io.BytesIO(); im.save(bio,'PNG'); f.raw(f'<image href="data:image/png;base64,{base64.b64encode(bio.getvalue()).decode()}" x="{MX}" y="{MY}" width="{MW}" height="{MH}" preserveAspectRatio="none"/>')
+for wv in(.2,.5,.8):
+    q=math.sqrt(wv/(1-wv)); se=min(2,3/q); f.line([(MX,MY+MH),(MX+MW*q*se/3,MY+MH-MH*se/2)],'#fff' if wv>.3 else N,1,'3 2')
+f.rect(MX,MY,MW,MH,'none',N,.9,0)
+f.T(467,37,'Adaptation weight $w$',8.2,N,cls='b'); f.T(467,53,'$w=\\kappa_U^2\\,/\\,(\\kappa_U^2+\\widehat{\\mathrm{SE}}^2)$',8)
+f.T(MX+17,MY+15,'keep<br>frozen',7,N,cls='sb'); f.T(MX+82,MY+108,'full update',7.2,'#fff',cls='sb')
+for wv,bg,tc in((.2,'#c9d9e6',N),(.5,'#8fb0cc',N),(.8,'#5c7d9d','#fff')):
+    q=math.sqrt(wv/(1-wv)); se=1.12; f.T(MX+MW*q*se/3,MY+MH-MH*se/2,str(wv),7,tc,st=f'background:{bg};padding:0 1pt;line-height:1.05;border-radius:2pt')
+for v in(0,1,2,3): f.line([(MX+MW*v/3,MY+MH),(MX+MW*v/3,MY+MH+3)],N,.8); f.T(MX+MW*v/3,MY+MH+9,str(v),7)
+for v in(1,2): f.line([(MX,MY+MH-MH*v/2),(MX-3,MY+MH-MH*v/2)],N,.8); f.T(MX-8,MY+MH-MH*v/2,str(v),7)
+f.T(467,MY+MH+21,'shift $|\\kappa_U|$ (logits)',7.4); f.T(386,MY+MH/4,'error $\\widehat{\\mathrm{SE}}$',7.4,st='ROT')
+f.arrow([(354,95),(374,95)],N,1.5); f.arrow([(354,216),(362,216),(362,196),(374,196)],N,1.5)
+# reading strip
+f.rect(192,282,336,48,P3,P,.8,4)
+for i in range(56): f.raw(f'<rect x="{262+i*3.5:.1f}" y="293" width="3.65" height="8" fill="{mix((i+.5)/56)}"/>')
+f.rect(262,293,196,8,'none',N,.7,0)
+f.T(256,297,'$w=0$',7.4,a='r'); f.T(464,297,'$w=1$',7.4,a='l')
+f.T(202,317,'small shift or uncertain estimate',7,a='l'); f.T(518,317,'large shift, precise estimate',7,a='r')
+# --- right
+f.T(630,35,'the same $w$ moves both',7.4,G,cls='i')
 ws=.62
-def rail(a,b,t,l,r,eq):
-    yy=Z+31; f.T((a+b)/2,Z+11,t,7.6,N,cls='b'); m=a+(b-a)*ws
-    f.line([(a,yy),(b,yy)],S3,5); f.line([(a,yy),(m,yy)],N2,5); f.circ(a,yy,4,'#fff',N,1.2); f.circ(b,yy,4,'#fff',N,1.2); f.circ(m,yy,5.2,N,'#fff',1.1)
-    f.T(a,yy+14,l,7.4); f.T(b,yy+14,r,7.4); f.T(m,yy+14,'SAAC',7,N,cls='sb'); f.T((a+b)/2,yy+31,eq,7.8)
-rail(142,274,'Probability','frozen','full','$\\lambda_i\'=\\lambda_i+w\\,\\hat a$')
-rail(328,472,'Decision threshold','$\\mathrm{logit}\\,\\pi_s$','$\\mathrm{logit}\\,\\hat\\pi_t$','$\\mathrm{logit}\\,\\tau\'=(1-w)\\,\\mathrm{logit}\\,\\pi_s+w\\,\\mathrm{logit}\\,\\hat\\pi_t$')
-f.line([(514,Z+8),(514,Z+64)],S2,.8)
-yy=Z+31; f.T(613,Z+11,'Harm check on the test half',7.6,N,cls='b')
-f.rect(526,yy-9,54,18,N,r=0); f.rect(580,yy-9,34,18,P2,r=0); f.rect(614,yy-9,88,18,S3,r=0)
-f.line([(580,yy-12),(580,yy+11)],INK,.9,'2.4 1.6'); f.line([(614,yy-12),(614,yy+11)],INK,.9)
-f.T(553,yy,'harmful',7,'#fff',cls='sb'); f.T(580,yy+18,'$-0.02$',7.4); f.T(614,yy+18,'0',7.4); f.T(613,yy+31,'change in balanced accuracy',7.2)
+def rail(y,ttl,l,r,eq):
+    f.T(630,y,ttl,7.8,N,cls='b'); a,b=574,686; yy=y+27
+    f.line([(a,yy),(b,yy)],P2,5); m=a+(b-a)*ws; f.line([(a,yy),(m,yy)],N2,5)
+    f.circ(a,yy,4,'#fff',N,1.2); f.circ(b,yy,4,'#fff',N,1.2); f.circ(m,yy,5.2,N,'#fff',1.1)
+    f.T(a,yy+14,l,7.4); f.T(b,yy+14,r,7.4); f.T(m,yy-12,'SAAC',7,N,cls='sb'); f.T(630,yy+29,eq,7.8)
+rail(52,'Probability shift','0','$\\hat a$','$\\lambda_i\'=\\lambda_i+w\\,\\hat a$')
+rail(126,'Decision threshold','$\\mathrm{logit}\\,\\pi_s$','$\\mathrm{logit}\\,\\hat\\pi_t$','$\\mathrm{logit}\\,\\tau\'=(1-w)\\,\\mathrm{logit}\\,\\pi_s$')
+f.T(630,196,'$+\\,w\\,\\mathrm{logit}\\,\\hat\\pi_t$',7.8)
+f.line([(557,211),(703,211)],P2,.8)
+f.T(630,224,'Was the update harmful?',7.8,N,cls='b'); f.T(630,236,'checked on the test half',7,G,cls='i')
+y=268; z=648; b=612
+f.rect(560,y-12,b-560,24,N,'none',0,0); f.rect(b,y-12,z-b,24,P2,'none',0,0); f.rect(z,y-12,700-z,24,P3,'none',0,0)
+f.line([(z,y-16),(z,y+14)],INK,.9); f.line([(b,y-16),(b,y+14)],INK,.9,'2.4 1.6')
+f.T(586,y,'harmful',7,'#fff',cls='sb'); f.T(b,y+21,'$-0.02$',7.4); f.T(z,y+21,'0',7.4)
+f.T(630,y+37,'change in balanced accuracy',7); f.T(630,y+48,'against the frozen model',7)
 render(f, sys.argv[1] if len(sys.argv) > 1 else 'fig1_saac_mechanism.pdf')
